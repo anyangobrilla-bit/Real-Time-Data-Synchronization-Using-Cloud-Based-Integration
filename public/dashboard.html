@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Integration dashboard · Savanna Goods</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<div id="app" v-cloak>
+  <header class="topbar">
+    <div class="brand">Integration dashboard</div>
+    <div class="small" v-if="data"><span class="live-dot"></span>{{ connected ? 'Live' : 'Reconnecting…' }} · <a href="/">Shop</a> · <a href="#" @click.prevent="logout">Sign out</a></div>
+  </header>
+
+  <main v-if="!authed" class="content" style="max-width:420px">
+    <form class="card" style="display:grid;gap:.7rem" @submit.prevent="login">
+      <h2>Sign in</h2>
+      <label>API key <input v-model="apiKey" type="password" required></label>
+      <p v-if="loginError" class="error small">{{ loginError }}</p>
+      <button class="btn primary">Open dashboard</button>
+    </form>
+  </main>
+
+  <main v-else-if="data" class="content grid">
+    <section class="tiles">
+      <div class="card tile">
+        <h3><span><span class="health" :class="health('payment')"></span>Payments</span><span class="chip mode">{{ modeName(data.modes.payments) }}</span></h3>
+        <div class="big">{{ data.integrations.payment.success }}</div>
+        <div class="kv"><span class="muted">Paid orders</span><span>{{ data.integrations.payment.success }}</span></div>
+        <div class="kv"><span class="muted">Failed payments</span><span>{{ data.integrations.payment.failure }}</span></div>
+        <div class="kv"><span class="muted">Webhook signature</span><span>HMAC-SHA256 verified</span></div>
+      </div>
+      <div class="card tile" v-for="k in ['email', 'sheets']" :key="k">
+        <h3><span><span class="health" :class="health(k)"></span>{{ k === 'email' ? 'Email receipts' : 'Google Sheets sync' }}</span><span class="chip mode">{{ modeName(data.modes[k]) }}</span></h3>
+        <div class="big">{{ data.integrations[k].success }}</div>
+        <div class="kv"><span class="muted">Delivered</span><span>{{ data.integrations[k].success }}</span></div>
+        <div class="kv"><span class="muted">Failed attempts</span><span>{{ data.integrations[k].failure }}</span></div>
+        <div class="kv"><span class="muted">Latency p50 / p95</span><span>{{ ms(data.integrations[k].p50) }} / {{ ms(data.integrations[k].p95) }}</span></div>
+        <div class="kv" v-if="data.integrations[k].lastError"><span class="muted">Last error</span><span class="small" style="text-align:right;max-width:60%">{{ data.integrations[k].lastError }}</span></div>
+      </div>
+      <div class="card tile">
+        <h3>Message queue</h3>
+        <div class="kv"><span class="muted">Waiting</span><b>{{ data.queue.waiting }}</b></div>
+        <div class="kv"><span class="muted">Being processed</span><b>{{ data.queue.inFlight }}</b></div>
+        <div class="kv"><span class="muted">Waiting to retry</span><b :style="{ color: data.queue.retrying ? 'var(--warn)' : '' }">{{ data.queue.retrying }}</b></div>
+        <div class="kv"><span class="muted">Dead-letter queue</span><b :style="{ color: data.queue.dead ? 'var(--bad)' : '' }">{{ data.queue.dead }}</b></div>
+      </div>
+    </section>
+
+    <section class="two">
+      <div class="card">
+        <h2>Fault injection</h2>
+        <p class="muted small">Make a service fail on purpose to watch retries, the dead-letter queue and alerts at work.</p>
+        <div class="faults">
+          <div class="fault-row" v-for="k in ['email', 'sheets']" :key="k">
+            <span>{{ k === 'email' ? 'Email failure rate' : 'Sheets failure rate' }}</span>
+            <div class="seg"><button v-for="r in [0, 0.5, 0.8, 1]" :key="r" class="btn small" :class="{ active: data.faults[k] === r }" @click="setFault(k, r)">{{ r * 100 }}%</button></div>
+          </div>
+          <div class="fault-row">
+            <span>Duplicate webhooks</span>
+            <div class="seg"><button class="btn small" :class="{ active: !data.faults.duplicateWebhooks }" @click="setFault('duplicateWebhooks', false)">Off</button><button class="btn small" :class="{ active: data.faults.duplicateWebhooks }" @click="setFault('duplicateWebhooks', true)">On</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Alerts</h2>
+        <p v-if="!data.alerts.length" class="muted small">No alerts.</p>
+        <div class="grid" style="gap:.5rem">
+          <div v-for="a in data.alerts.slice(0, 5)" :key="a.at + a.messageId" class="alert"><b>{{ time(a.at) }}</b> {{ a.text }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" v-if="data.deadLetters.length">
+      <h2 style="display:flex;justify-content:space-between">Dead-letter queue <button class="btn small" @click="retryAll">Retry all</button></h2>
+      <table class="table">
+        <thead><tr><th>Job</th><th>Order</th><th>Attempts</th><th>Last error</th><th></th></tr></thead>
+        <tbody>
+          <tr v-for="d in data.deadLetters" :key="d.id">
+            <td>{{ d.type }}</td><td>{{ orderNumber(d.body.orderId) }}</td><td>{{ d.attempts }}</td><td class="small">{{ d.lastError }}</td>
+            <td><button class="btn small" @click="retry(d.id)">Retry</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="two">
+      <div class="card">
+        <h2>Recent orders</h2>
+        <table class="table">
+          <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th>Pay</th><th>Email</th><th>Sheet</th></tr></thead>
+          <tbody>
+            <tr v-for="o in data.orders.slice(0, 12)" :key="o.id" :class="{ flash: flashIds.has(o.id) }">
+              <td>{{ o.number }}</td><td>{{ o.customer.name }}</td><td>{{ (o.totalCents / 100).toFixed(2) }}</td>
+              <td><span class="chip" :class="o.status">{{ o.status.replace('_', ' ') }}</span></td>
+              <td v-for="k in ['payment', 'email', 'sheets']" :key="k"><span class="chip" :class="o.integrations[k].status" :title="o.integrations[k].error || ''">{{ short(o.integrations[k]) }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Event log</h2>
+        <div class="log">
+          <div v-for="(l, i) in log" :key="i" :class="'lvl-' + l.level"><time>{{ time(l.at) }}</time>[{{ l.integration }}] {{ l.message }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="two">
+      <div class="card" v-if="data.modes.sheets === 'emulated'">
+        <h2>Order sheet <span class="chip mode">emulated Google Sheet</span></h2>
+        <table class="table">
+          <thead><tr><th v-for="h in data.sheet.header" :key="h">{{ h }}</th></tr></thead>
+          <tbody><tr v-for="(r, i) in data.sheet.rows.slice().reverse().slice(0, 10)" :key="i"><td v-for="(c, j) in r" :key="j">{{ j === 1 ? time(c) : c }}</td></tr></tbody>
+        </table>
+      </div>
+      <div class="card" v-if="data.modes.email === 'outbox'">
+        <h2>Email outbox <span class="chip mode">emulated email</span></h2>
+        <div v-for="(m, i) in data.outbox.slice(0, 3)" :key="i" style="border-bottom:1px solid var(--line);padding:.4rem 0">
+          <div class="small"><b>{{ m.subject }}</b> → {{ m.to }} <span class="muted">{{ time(m.sentAt) }}</span></div>
+          <pre class="small muted" style="white-space:pre-wrap;margin:.3rem 0 0;max-height:150px;overflow:hidden">{{ m.text }}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script type="module" src="/dashboard.js"></script>
+</body>
+</html>

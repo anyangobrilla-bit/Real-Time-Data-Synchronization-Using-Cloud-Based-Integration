@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Savanna Goods</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<div id="app" v-cloak>
+  <header class="topbar">
+    <div class="brand">Savanna Goods</div>
+    <a href="/dashboard.html" class="small">Integration dashboard</a>
+  </header>
+  <main class="content">
+    <div v-if="cancelled" class="banner">Checkout was cancelled. Your cart is still here.</div>
+    <div class="shop">
+      <section>
+        <h2>Products</h2>
+        <div class="products">
+          <article v-for="p in products" :key="p.id" class="card product">
+            <img :src="p.image" :alt="p.name">
+            <strong>{{ p.name }}</strong>
+            <span class="price">{{ money(p.unitCents) }}</span>
+            <button class="btn primary" @click="add(p)">Add to cart</button>
+          </article>
+        </div>
+      </section>
+      <aside class="card cart">
+        <h2>Your cart</h2>
+        <p v-if="!lines.length" class="muted small">Nothing in the cart yet.</p>
+        <div v-for="l in lines" :key="l.product.id" class="cart-line">
+          <span>{{ l.product.name }}</span>
+          <span class="qty">
+            <button @click="change(l.product, -1)" aria-label="One less">−</button>{{ l.qty }}<button @click="change(l.product, 1)" aria-label="One more">+</button>
+          </span>
+        </div>
+        <div v-if="lines.length" class="total"><span>Total</span><span>{{ money(total) }}</span></div>
+        <form @submit.prevent="checkout" style="display:grid;gap:.6rem">
+          <label>Name <input v-model.trim="name" required autocomplete="name"></label>
+          <label>Email for the receipt <input v-model.trim="email" type="email" required autocomplete="email"></label>
+          <p v-if="error" class="error small">{{ error }}</p>
+          <button class="btn primary" :disabled="!lines.length || busy">{{ busy ? 'Starting checkout…' : 'Pay with card' }}</button>
+          <p class="muted small">Payments are processed by Stripe in test mode. No real money is taken.</p>
+        </form>
+      </aside>
+    </div>
+  </main>
+</div>
+<script type="module" src="/shop.js"></script>
+</body>
+</html>

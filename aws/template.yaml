@@ -1,0 +1,218 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Real-time order synchronisation: API Gateway + Lambda for the shop API and
+  Stripe webhook, SQS queues with dead-letter queues for the email and Google
+  Sheets workers, DynamoDB for orders, Secrets Manager for API keys, and
+  CloudWatch alarms and a dashboard for monitoring.
+
+Parameters:
+  StripeSecretKey:
+    Type: String
+    NoEcho: true
+    Description: Stripe test-mode secret key (sk_test_...)
+  StripeWebhookSecret:
+    Type: String
+    NoEcho: true
+    Description: Signing secret of the Stripe webhook endpoint (whsec_...)
+  SendGridApiKey:
+    Type: String
+    NoEcho: true
+  EmailFrom:
+    Type: String
+  GoogleServiceAccountJson:
+    Type: String
+    NoEcho: true
+    Description: The whole service-account key file, as one line of JSON
+  GoogleSheetId:
+    Type: String
+  AlertEmail:
+    Type: String
+    Description: Address that receives dead-letter alarms
+  PublicUrl:
+    Type: String
+    Description: URL where the shop's static pages are hosted (for checkout redirects)
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 20
+    CodeUri: ../
+    Tracing: Active
+    Environment:
+      Variables:
+        ORDERS_TABLE: !Ref OrdersTable
+        EVENTS_TABLE: !Ref ProcessedEventsTable
+        EMAIL_QUEUE_URL: !Ref EmailQueue
+        SHEETS_QUEUE_URL: !Ref SheetsQueue
+        EMAIL_DLQ_URL: !Ref EmailDeadLetterQueue
+        SHEETS_DLQ_URL: !Ref SheetsDeadLetterQueue
+        SECRET_ARN: !Ref IntegrationSecrets
+        PUBLIC_URL: !Ref PublicUrl
+        EMAIL_FROM: !Ref EmailFrom
+        GOOGLE_SHEET_ID: !Ref GoogleSheetId
+        ALERT_EMAIL: !Ref AlertEmail
+        MAX_ATTEMPTS: '5'
+
+Resources:
+  # ---------- secrets ----------
+  IntegrationSecrets:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: API keys for Stripe, SendGrid and the Google service account
+      SecretString: !Sub |
+        {"stripeSecretKey":"${StripeSecretKey}","stripeWebhookSecret":"${StripeWebhookSecret}","sendGridApiKey":"${SendGridApiKey}","googleServiceAccount":${GoogleServiceAccountJson}}
+
+  # ---------- data ----------
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  ProcessedEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: id, AttributeType: S }]
+      KeySchema: [{ AttributeName: id, KeyType: HASH }]
+      TimeToLiveSpecification: { AttributeName: expiresAt, Enabled: true }
+      SSESpecification: { SSEEnabled: true }
+
+  # ---------- queues (each with its own dead-letter queue) ----------
+  EmailDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties: { MessageRetentionPeriod: 1209600, SqsManagedSseEnabled: true }
+  EmailQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 60
+      SqsManagedSseEnabled: true
+      RedrivePolicy: { deadLetterTargetArn: !GetAtt EmailDeadLetterQueue.Arn, maxReceiveCount: 5 }
+  SheetsDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties: { MessageRetentionPeriod: 1209600, SqsManagedSseEnabled: true }
+  SheetsQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 60
+      SqsManagedSseEnabled: true
+      RedrivePolicy: { deadLetterTargetArn: !GetAtt SheetsDeadLetterQueue.Arn, maxReceiveCount: 5 }
+
+  # ---------- functions ----------
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: aws/handlers.api
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref OrdersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ProcessedEventsTable }
+        - SQSSendMessagePolicy: { QueueName: !GetAtt EmailQueue.QueueName }
+        - SQSSendMessagePolicy: { QueueName: !GetAtt SheetsQueue.QueueName }
+        - AWSSecretsManagerGetSecretValuePolicy: { SecretArn: !Ref IntegrationSecrets }
+      Events:
+        Products: { Type: HttpApi, Properties: { Path: /api/products, Method: GET } }
+        CreateOrder: { Type: HttpApi, Properties: { Path: /api/orders, Method: POST } }
+        GetOrder: { Type: HttpApi, Properties: { Path: '/api/orders/{id}', Method: GET } }
+        StripeWebhook: { Type: HttpApi, Properties: { Path: /webhooks/stripe, Method: POST } }
+
+  EmailWorker:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: aws/handlers.emailWorker
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref OrdersTable }
+        - SQSSendMessagePolicy: { QueueName: !GetAtt EmailDeadLetterQueue.QueueName }
+        - AWSSecretsManagerGetSecretValuePolicy: { SecretArn: !Ref IntegrationSecrets }
+        - Statement:
+            - Effect: Allow
+              Action: sqs:ChangeMessageVisibility
+              Resource: !GetAtt EmailQueue.Arn
+      Events:
+        Jobs:
+          Type: SQS
+          Properties: { Queue: !GetAtt EmailQueue.Arn, BatchSize: 10, FunctionResponseTypes: [ReportBatchItemFailures] }
+
+  SheetsWorker:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: aws/handlers.sheetsWorker
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref OrdersTable }
+        - SQSSendMessagePolicy: { QueueName: !GetAtt SheetsDeadLetterQueue.QueueName }
+        - AWSSecretsManagerGetSecretValuePolicy: { SecretArn: !Ref IntegrationSecrets }
+        - Statement:
+            - Effect: Allow
+              Action: sqs:ChangeMessageVisibility
+              Resource: !GetAtt SheetsQueue.Arn
+      Events:
+        Jobs:
+          Type: SQS
+          Properties: { Queue: !GetAtt SheetsQueue.Arn, BatchSize: 10, FunctionResponseTypes: [ReportBatchItemFailures] }
+
+  # ---------- monitoring and alerts ----------
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+
+  EmailDeadLetterAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: A receipt email could not be sent after all retries
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt EmailDeadLetterQueue.QueueName }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref AlertTopic]
+
+  SheetsDeadLetterAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: An order could not be written to Google Sheets after all retries
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{ Name: QueueName, Value: !GetAtt SheetsDeadLetterQueue.QueueName }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref AlertTopic]
+
+  IntegrationDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub '${AWS::StackName}-integrations'
+      DashboardBody: !Sub |
+        {"widgets":[
+          {"type":"metric","x":0,"y":0,"width":12,"height":6,"properties":{"title":"Queue depth","region":"${AWS::Region}","stat":"Maximum","period":60,"metrics":[
+            ["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${EmailQueue.QueueName}",{"label":"email"}],
+            ["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${SheetsQueue.QueueName}",{"label":"sheets"}],
+            ["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${EmailDeadLetterQueue.QueueName}",{"label":"email DLQ"}],
+            ["AWS/SQS","ApproximateNumberOfMessagesVisible","QueueName","${SheetsDeadLetterQueue.QueueName}",{"label":"sheets DLQ"}]]}},
+          {"type":"metric","x":12,"y":0,"width":12,"height":6,"properties":{"title":"Function errors","region":"${AWS::Region}","stat":"Sum","period":60,"metrics":[
+            ["AWS/Lambda","Errors","FunctionName","${ApiFunction}"],
+            ["AWS/Lambda","Errors","FunctionName","${EmailWorker}"],
+            ["AWS/Lambda","Errors","FunctionName","${SheetsWorker}"]]}},
+          {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"Worker duration (p95)","region":"${AWS::Region}","stat":"p95","period":60,"metrics":[
+            ["AWS/Lambda","Duration","FunctionName","${EmailWorker}"],
+            ["AWS/Lambda","Duration","FunctionName","${SheetsWorker}"]]}},
+          {"type":"log","x":12,"y":6,"width":12,"height":6,"properties":{"title":"Integration warnings and errors","region":"${AWS::Region}","query":"SOURCE '/aws/lambda/${EmailWorker}' | SOURCE '/aws/lambda/${SheetsWorker}' | SOURCE '/aws/lambda/${ApiFunction}' | filter level in ['warn','error'] | fields @timestamp, integration, message | sort @timestamp desc | limit 50"}}
+        ]}
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the API. Set the Stripe webhook to <ApiUrl>/webhooks/stripe
+    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  DashboardUrl:
+    Value: !Sub 'https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home#dashboards:name=${AWS::StackName}-integrations'

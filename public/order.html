@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order status · Savanna Goods</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+</head>
+<body>
+<div id="app" v-cloak>
+  <header class="topbar">
+    <div class="brand">Savanna Goods</div>
+    <a href="/" class="small">Back to the shop</a>
+  </header>
+  <main class="content" style="max-width:720px">
+    <p v-if="error" class="error">{{ error }}</p>
+    <div v-if="order" class="card">
+      <h1 style="font-size:1.3rem">Order {{ order.number }}</h1>
+      <p class="muted">{{ headline }}</p>
+      <div v-for="i in order.items" :key="i.productId" class="cart-line"><span>{{ i.qty }} x {{ i.name }}</span><span>{{ money(i.unitCents * i.qty) }}</span></div>
+      <div class="total"><span>Total</span><span>{{ money(order.totalCents) }}</span></div>
+
+      <div class="steps">
+        <div v-for="s in steps" :key="s.key" class="step" :class="[s.state.status, { flash: flashed === s.key }]">
+          <div class="icon">{{ s.state.status === 'done' ? '✓' : s.state.status === 'failed' ? '!' : s.n }}</div>
+          <div>
+            <strong>{{ s.title }}</strong>
+            <div class="muted small">{{ s.text }}</div>
+          </div>
+          <span class="chip" :class="s.state.status">{{ label(s.state) }}</span>
+        </div>
+      </div>
+      <p class="muted small" style="margin-top:1rem"><span class="live-dot"></span>This page updates by itself as each system confirms.</p>
+    </div>
+  </main>
+</div>
+<script type="module" src="/order.js"></script>
+</body>
+</html>
