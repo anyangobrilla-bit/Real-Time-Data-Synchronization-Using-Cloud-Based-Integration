@@ -8,7 +8,7 @@ An online shop connected to three cloud services through an event-driven integra
 | --- | --- |
 | ![Order status](docs/screenshots/04-order-complete.png) | ![Dashboard](docs/screenshots/05-dashboard.png) |
 
-Demo video (54 seconds): [docs/demo.mp4](docs/demo.mp4). Technical documentation: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Report: [docs/REPORT.md](docs/REPORT.md) ([PDF](docs/report.pdf)).
+Demo video (54 seconds): [watch on Google Drive](https://drive.google.com/file/d/1eng8bce41EqZlL1w8zGozD70r8jGCBrw/view?usp=sharing), also in [docs/demo.mp4](docs/demo.mp4). Technical documentation: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Report: [docs/REPORT.md](docs/REPORT.md) ([PDF](docs/report.pdf)).
 
 ## What it does
 

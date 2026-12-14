@@ -4,7 +4,9 @@ This project connects an online shop to three cloud services: Stripe for payment
 
 The integration retries failed calls with exponential backoff, keeps jobs that keep failing in a dead-letter queue, raises an alert, and lets an operator retry those jobs from the dashboard. 15 automated tests pass, and a 54-second demo video shows the full flow, a simulated outage and recovery.
 
-Source code: [github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration](https://github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration). The demo video is `docs/demo.mp4` in the repository.
+Source code: [github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration](https://github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration)
+
+Demo video: [watch on Google Drive](https://drive.google.com/file/d/1eng8bce41EqZlL1w8zGozD70r8jGCBrw/view?usp=sharing)
 
 ## Objectives and use case
 
@@ -123,7 +125,7 @@ All 15 automated tests pass. The flow tests start the real server with the local
 | Live updates | The order page's event stream receives "paid" then "completed" |
 | Real API clients | Stripe, SendGrid and Google clients checked against stand-in servers, including the Google JWT signature and token refresh after a 401 |
 
-The demo video (`docs/demo.mp4`, 54 seconds) was recorded in a browser and has captions. It shows:
+The [demo video](https://drive.google.com/file/d/1eng8bce41EqZlL1w8zGozD70r8jGCBrw/view?usp=sharing) (54 seconds) was recorded in a browser and has captions. It shows:
 
 1. a customer placing an order and paying with Stripe's test card;
 2. the order page completing live;
