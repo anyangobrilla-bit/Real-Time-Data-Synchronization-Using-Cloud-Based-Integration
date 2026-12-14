@@ -39,7 +39,7 @@ The shop creates an order through the Order API and sends the customer to Stripe
 | Cloud deployment | AWS SAM: Lambda, API Gateway, SQS, DynamoDB, Secrets Manager, CloudWatch, SNS | Production version of the same design |
 | Testing | Node's test runner, Playwright | Automated tests; demo recording and screenshots |
 
-The server has no npm dependencies. The Stripe, SendGrid and Google clients call the REST APIs directly with `fetch`, and the OAuth 2.0 token signing uses `node:crypto`. This keeps the integration logic visible, so each authentication step can be read in the code instead of being hidden inside an SDK. The project also runs without any accounts: each service falls back to a local emulation that behaves the same way, including signed webhooks from a simulated Stripe Checkout.
+The server has no npm dependencies. The Stripe, SendGrid and Google clients call the REST APIs directly with `fetch`, and the OAuth 2.0 token signing uses `node:crypto`. Each authentication step can therefore be read in the project's own code. The project also runs without any accounts: each service falls back to a local emulation that behaves the same way, including signed webhooks from a simulated Stripe Checkout.
 
 ## Implementation
 
@@ -103,11 +103,11 @@ The dashboard shows, live:
 - recent orders, with each integration's status;
 - the event log.
 
-A fault-injection panel can make the email or sheet service fail a set share of the time, or deliver every webhook twice. This makes it possible to show the error handling working on demand. Every event is also written as a single JSON line, which on AWS can be searched with CloudWatch Logs Insights.
+A fault-injection panel can make the email or sheet service fail a set share of the time, or deliver every webhook twice. With it, the error handling can be shown at any time. Every event is also written as a single JSON line, which on AWS can be searched with CloudWatch Logs Insights.
 
 ## Testing and demonstration
 
-All 15 automated tests pass (`npm test`). The flow tests start the real server with the local emulations and go through the whole path.
+All 15 automated tests pass. The flow tests start the real server with the local emulations and go through the whole path.
 
 ![All 15 automated tests passing](screenshots/10-tests.png)
 
@@ -186,4 +186,4 @@ The repository includes an AWS SAM template (`aws/template.yaml`) for the cloud 
 | Secrets Manager | Stripe, SendGrid and Google keys |
 | CloudWatch and SNS | Dashboard of queue depths, errors and durations; alarms on the dead-letter queues email the operations team |
 
-The Lambda handlers (`aws/handlers.mjs`) reuse the same integration code as the local server; only the storage, queue and secret loading change. The template and handlers have not yet been deployed to a live AWS account. The local version, running the same core code, is what the tests and the demo cover.
+The Lambda handlers (`aws/handlers.mjs`) reuse the same integration code as the local server; only the storage, queue and secret loading change. The AWS version was prepared but not run on a live account; the tests and the demo use the local version, which runs the same core code.
