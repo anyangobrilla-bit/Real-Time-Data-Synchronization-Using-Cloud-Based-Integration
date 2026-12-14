@@ -73,6 +73,7 @@ createApp({
     const retry = (id) => api(`/api/admin/dead-letters/${id}/retry`, { method: 'POST' }).then(refresh);
     const retryAll = () => api('/api/admin/dead-letters/retry-all', { method: 'POST' }).then(refresh);
 
+    const ksh = (cents) => `KSh ${(cents / 100).toLocaleString('en-KE')}`;
     const time = (iso) => (iso ? new Date(iso).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '');
     const ms = (v) => (v === null || v === undefined ? '–' : `${v} ms`);
     const modeName = (m) => ({ simulated: 'Stripe test (simulated)', stripe: 'Stripe test mode', outbox: 'local outbox', sendgrid: 'SendGrid', emulated: 'emulated', google: 'Google Sheets API' })[m] || m;
@@ -95,6 +96,6 @@ createApp({
       }
     });
 
-    return { authed, apiKey, loginError, login, logout, data, log, connected, flashIds, setFault, retry, retryAll, time, ms, modeName, short, orderNumber, health };
+    return { ksh, authed, apiKey, loginError, login, logout, data, log, connected, flashIds, setFault, retry, retryAll, time, ms, modeName, short, orderNumber, health };
   },
 }).mount('#app');

@@ -19,15 +19,15 @@ test('a paid order is emailed and synced to the sheet within a second', async ()
   assert.equal(done.integrations.email.status, 'done');
   assert.equal(done.integrations.sheets.status, 'done');
   const row = app.store.data.sheetRows.find((r) => r[0] === o.number);
-  assert.deepEqual(row.slice(2, 7), ['Amina Wanjiru', 'amina@example.org', '2 x Kenya AA Coffee Beans, 500 g; 1 x Handwoven Sisal Tote Bag', '60.00', 'USD']);
+  assert.deepEqual(row.slice(2, 7), ['Amina Wanjiru', 'amina@example.org', '2 x Kenya AA Coffee Beans, 500 g; 1 x Handwoven Sisal Tote Bag', 7700, 'KSh']);
   const mail = app.store.data.outbox.find((m) => m.subject === `Receipt for order ${o.number}`);
   assert.equal(mail.to, 'amina@example.org');
-  assert.match(mail.text, /Total paid: USD 60\.00/);
+  assert.match(mail.text, /Total paid: KSh 7,700/);
 });
 
 test('prices come from the server, not from the browser', async () => {
   const res = await app.call('POST', '/api/orders', { ...ORDER, items: [{ productId: 'kenya-aa-coffee', qty: 1, unitCents: 1 }] });
-  assert.equal(res.body.order.totalCents, 1800);
+  assert.equal(res.body.order.totalCents, 230000);
   const bad = await app.call('POST', '/api/orders', { ...ORDER, items: [{ productId: 'no-such-thing', qty: 1 }] });
   assert.equal(bad.status, 400);
   const noEmail = await app.call('POST', '/api/orders', { ...ORDER, customer: { name: 'X', email: 'not-an-email' } });

@@ -11,8 +11,8 @@ import { PermanentError, TransientError } from '../src/http.js';
 import { backoffDelay, LocalQueue } from '../src/queue.js';
 
 const order = {
-  id: 'ord-1', currency: 'usd', customer: { name: 'Amina', email: 'amina@example.org' },
-  items: [{ name: 'Kenya AA Coffee Beans, 500 g', unitCents: 1800, qty: 2 }],
+  id: 'ord-1', currency: 'kes', customer: { name: 'Amina', email: 'amina@example.org' },
+  items: [{ name: 'Kenya AA Coffee Beans, 500 g', unitCents: 230000, qty: 2 }],
 };
 
 test('Stripe: creates a Checkout Session with the secret key, form encoding and an idempotency key', async () => {
@@ -26,7 +26,8 @@ test('Stripe: creates a Checkout Session with the secret key, form encoding and 
   assert.equal(call.headers['idempotency-key'], 'checkout-ord-1');
   const form = new URLSearchParams(call.body);
   assert.equal(form.get('client_reference_id'), 'ord-1');
-  assert.equal(form.get('line_items[0][price_data][unit_amount]'), '1800');
+  assert.equal(form.get('line_items[0][price_data][unit_amount]'), '230000');
+  assert.equal(form.get('line_items[0][price_data][currency]'), 'kes');
   assert.equal(form.get('line_items[0][quantity]'), '2');
   await stripe.close();
 });

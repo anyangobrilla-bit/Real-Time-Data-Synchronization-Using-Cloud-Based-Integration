@@ -8,13 +8,19 @@ import { orderRow } from './integrations/sheets.js';
 import { TransientError } from './http.js';
 
 export const CATALOG = [
-  { id: 'kenya-aa-coffee', name: 'Kenya AA Coffee Beans, 500 g', unitCents: 1800, image: '/img/coffee.svg' },
-  { id: 'kericho-gold-tea', name: 'Kericho Gold Tea, 100 bags', unitCents: 650, image: '/img/tea.svg' },
-  { id: 'sisal-tote', name: 'Handwoven Sisal Tote Bag', unitCents: 2400, image: '/img/tote.svg' },
-  { id: 'kikoy-towel', name: 'Cotton Kikoy Beach Towel', unitCents: 1500, image: '/img/kikoy.svg' },
-  { id: 'soapstone-bowl', name: 'Kisii Soapstone Bowl', unitCents: 2200, image: '/img/bowl.svg' },
+  { id: 'kenya-aa-coffee', name: 'Kenya AA Coffee Beans, 500 g', unitCents: 230000, image: '/img/coffee.svg' },
+  { id: 'kericho-gold-tea', name: 'Kericho Gold Tea, 100 bags', unitCents: 85000, image: '/img/tea.svg' },
+  { id: 'sisal-tote', name: 'Handwoven Sisal Tote Bag', unitCents: 310000, image: '/img/tote.svg' },
+  { id: 'kikoy-towel', name: 'Cotton Kikoy Beach Towel', unitCents: 195000, image: '/img/kikoy.svg' },
+  { id: 'soapstone-bowl', name: 'Kisii Soapstone Bowl', unitCents: 285000, image: '/img/bowl.svg' },
 ];
-export const CURRENCY = 'usd';
+export const CURRENCY = 'kes'; // Kenya shillings; amounts are in cents, as Stripe expects
+
+// "KSh 2,300" (whole shillings are shown without decimals).
+export function formatKsh(cents) {
+  const v = cents / 100;
+  return `KSh ${v.toLocaleString('en-KE', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 })}`;
+}
 
 export class InputError extends Error {}
 

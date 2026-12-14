@@ -86,8 +86,8 @@ export function orderRow(order) {
     order.customer.name,
     order.customer.email,
     order.items.map((i) => `${i.qty} x ${i.name}`).join('; '),
-    (order.totalCents / 100).toFixed(2),
-    order.currency.toUpperCase(),
+    order.totalCents / 100,
+    'KSh',
     order.payment?.reference || '',
   ];
 }

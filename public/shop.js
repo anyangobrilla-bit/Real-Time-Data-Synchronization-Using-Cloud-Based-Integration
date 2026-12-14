@@ -3,7 +3,7 @@ const { createApp, ref, computed, onMounted } = Vue;
 createApp({
   setup() {
     const products = ref([]);
-    const currency = ref('usd');
+    const currency = ref('kes');
     const cart = ref(JSON.parse(localStorage.getItem('cart') || '{}'));
     const name = ref(localStorage.getItem('customerName') || '');
     const email = ref(localStorage.getItem('customerEmail') || '');
@@ -16,7 +16,7 @@ createApp({
       Object.entries(cart.value).map(([id, qty]) => ({ product: products.value.find((p) => p.id === id), qty })).filter((l) => l.product)
     );
     const total = computed(() => lines.value.reduce((s, l) => s + l.product.unitCents * l.qty, 0));
-    const money = (cents) => `${currency.value.toUpperCase()} ${(cents / 100).toFixed(2)}`;
+    const money = (cents) => `KSh ${(cents / 100).toLocaleString('en-KE')}`;
 
     function add(p) {
       cart.value[p.id] = Math.min(20, (cart.value[p.id] || 0) + 1);

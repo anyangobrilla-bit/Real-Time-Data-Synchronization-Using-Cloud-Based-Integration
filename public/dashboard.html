@@ -93,7 +93,7 @@
           <thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th><th>Pay</th><th>Email</th><th>Sheet</th></tr></thead>
           <tbody>
             <tr v-for="o in data.orders.slice(0, 12)" :key="o.id" :class="{ flash: flashIds.has(o.id) }">
-              <td>{{ o.number }}</td><td>{{ o.customer.name }}</td><td>{{ (o.totalCents / 100).toFixed(2) }}</td>
+              <td>{{ o.number }}</td><td>{{ o.customer.name }}</td><td>{{ ksh(o.totalCents) }}</td>
               <td><span class="chip" :class="o.status">{{ o.status.replace('_', ' ') }}</span></td>
               <td v-for="k in ['payment', 'email', 'sheets']" :key="k"><span class="chip" :class="o.integrations[k].status" :title="o.integrations[k].error || ''">{{ short(o.integrations[k]) }}</span></td>
             </tr>

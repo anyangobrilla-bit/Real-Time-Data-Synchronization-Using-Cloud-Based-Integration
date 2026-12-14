@@ -6,7 +6,7 @@ const $ = (sel) => document.querySelector(sel);
 fetch(`/api/sim-checkout/${encodeURIComponent(id)}`)
   .then((r) => (r.ok ? r.json() : Promise.reject()))
   .then((s) => {
-    $('#amount').textContent = `${s.currency.toUpperCase()} ${(s.amountCents / 100).toFixed(2)}`;
+    $('#amount').textContent = `KSh ${(s.amountCents / 100).toLocaleString('en-KE')}`;
     $('#email').textContent = s.email;
     $('#cancel').href = s.cancelUrl;
     if (s.status !== 'open') {

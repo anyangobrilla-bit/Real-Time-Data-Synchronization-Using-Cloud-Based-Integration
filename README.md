@@ -2,13 +2,13 @@
 
 [![Tests](https://github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration/actions/workflows/test.yml/badge.svg)](https://github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration/actions/workflows/test.yml)
 
-An online shop connected to three cloud services through an event-driven integration layer. When a customer pays, the payment provider confirms it with a signed webhook. The order is then emailed as a receipt and written to a Google Sheet, both within a second. Each step retries on failure and ends up in a dead-letter queue if it keeps failing. A live dashboard shows every step.
+A Nairobi online shop, with prices in Kenya shillings, connected to three cloud services through an event-driven integration layer. When a customer pays, the payment provider confirms it with a signed webhook. The order is then emailed as a receipt and written to a Google Sheet, both within a second. Each step retries on failure and ends up in a dead-letter queue if it keeps failing. A live dashboard shows every step.
 
 | Order page, updating live | Monitoring dashboard |
 | --- | --- |
 | ![Order status](docs/screenshots/04-order-complete.png) | ![Dashboard](docs/screenshots/05-dashboard.png) |
 
-Demo video (54 seconds): [watch on Google Drive](https://drive.google.com/file/d/1eng8bce41EqZlL1w8zGozD70r8jGCBrw/view?usp=sharing), also in [docs/demo.mp4](docs/demo.mp4). Technical documentation: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Report: [docs/REPORT.md](docs/REPORT.md) ([PDF](docs/report.pdf)).
+Demo video (56 seconds): [watch on Google Drive](https://drive.google.com/file/d/1eng8bce41EqZlL1w8zGozD70r8jGCBrw/view?usp=sharing), also in [docs/demo.mp4](docs/demo.mp4). Technical documentation: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Report: [docs/REPORT.md](docs/REPORT.md) ([PDF](docs/report.pdf)).
 
 ## What it does
 

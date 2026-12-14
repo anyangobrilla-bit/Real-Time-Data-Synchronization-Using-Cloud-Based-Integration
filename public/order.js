@@ -6,7 +6,7 @@ createApp({
     const order = ref(null);
     const error = ref('');
     const flashed = ref(null);
-    const money = (cents) => `${(order.value?.currency || 'usd').toUpperCase()} ${(cents / 100).toFixed(2)}`;
+    const money = (cents) => `KSh ${(cents / 100).toLocaleString('en-KE')}`;
 
     const steps = computed(() => {
       const i = order.value.integrations;

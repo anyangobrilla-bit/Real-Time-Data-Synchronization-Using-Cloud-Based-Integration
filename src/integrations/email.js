@@ -1,6 +1,7 @@
 // Email: SendGrid's v3 Mail Send API (API-key authentication), or a local
 // outbox that keeps the message so the dashboard can show it.
 import { request } from '../http.js';
+import { formatKsh } from '../core.js';
 
 export class SendGridEmail {
   constructor({ apiKey, from, apiBase = 'https://api.sendgrid.com' }) {
@@ -39,7 +40,7 @@ export class OutboxEmail {
   }
 }
 
-const money = (cents, currency) => `${currency.toUpperCase()} ${(cents / 100).toFixed(2)}`;
+const money = (cents) => formatKsh(cents);
 
 export function receiptEmail(order) {
   const lines = order.items.map((i) => `  ${i.qty} x ${i.name}  ${money(i.unitCents * i.qty, order.currency)}`);

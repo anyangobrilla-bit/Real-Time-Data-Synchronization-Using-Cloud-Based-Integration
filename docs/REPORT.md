@@ -2,7 +2,7 @@
 
 This project connects an online shop to three cloud services: Stripe for payments, SendGrid for email and Google Sheets for order records. When a customer pays, Stripe confirms the payment with a signed webhook. In local testing, within a second, the customer receives a receipt and the order appears in the shop's Google Sheet, and both the customer's order page and the monitoring dashboard update live.
 
-The integration retries failed calls with exponential backoff, keeps jobs that keep failing in a dead-letter queue, raises an alert, and lets an operator retry those jobs from the dashboard. 15 automated tests pass, and a 54-second demo video shows the full flow, a simulated outage and recovery.
+The integration retries failed calls with exponential backoff, keeps jobs that keep failing in a dead-letter queue, raises an alert, and lets an operator retry those jobs from the dashboard. 15 automated tests pass, and a 56-second demo video shows the full flow, a simulated outage and recovery.
 
 Source code: [github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration](https://github.com/anyangobrilla-bit/Real-Time-Data-Synchronization-Using-Cloud-Based-Integration)
 
@@ -12,7 +12,7 @@ Demo video: [watch on Google Drive](https://drive.google.com/file/d/1eng8bce41Eq
 
 The objective was to build a small system that integrates a web application with third-party services through cloud APIs, keeps their data consistent in real time, and copes with failures without losing data.
 
-The use case is Savanna Goods, a small shop selling Kenyan products online. After every successful payment, three systems must agree:
+The use case is Savanna Goods, a small Nairobi shop selling Kenyan products online, with prices in Kenya shillings (KSh). After every successful payment, three systems must agree:
 
 - the payment provider has taken the money;
 - the customer has a receipt;
@@ -125,7 +125,7 @@ All 15 automated tests pass. The flow tests start the real server with the local
 | Live updates | The order page's event stream receives "paid" then "completed" |
 | Real API clients | Stripe, SendGrid and Google clients checked against stand-in servers, including the Google JWT signature and token refresh after a 401 |
 
-The [demo video](https://drive.google.com/file/d/1eng8bce41EqZlL1w8zGozD70r8jGCBrw/view?usp=sharing) (54 seconds) was recorded in a browser and has captions. It shows:
+The [demo video](https://drive.google.com/file/d/1eng8bce41EqZlL1w8zGozD70r8jGCBrw/view?usp=sharing) (56 seconds) was recorded in a browser and has captions. It shows:
 
 1. a customer placing an order and paying with Stripe's test card;
 2. the order page completing live;
